@@ -1,39 +1,498 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
-    <meta charset="utf-8">
-    <link rel="shortcut icon" href="c.ico">
-    <title>公共写字板</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>几何太阳矢量图生成器</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#111a2e;
+    --line:#22304d;
+    --text:#e6ecf8;
+    --muted:#8ea0bf;
+    --accent:#ffb020;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;height:100vh}
+
+  /* ---------- 控制面板 ---------- */
+  .panel{
+    width:330px;flex:0 0 330px;
+    overflow-y:auto;
+    padding:22px 20px 40px;
+    background:var(--panel);
+    border-right:1px solid var(--line);
+  }
+  .panel h1{
+    font-size:16px;margin:0 0 4px;
+    letter-spacing:.5px;
+  }
+  .panel .sub{
+    font-size:12px;color:var(--muted);margin:0 0 22px;
+  }
+  .field{margin-bottom:15px}
+  .field label{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12.5px;color:var(--muted);margin-bottom:7px;
+  }
+  .field output{
+    color:var(--accent);
+    font-variant-numeric:tabular-nums;
+    font-weight:600;
+    font-size:12.5px;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:4px;border-radius:2px;
+    background:#243049;outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:15px;height:15px;border-radius:50%;
+    background:var(--accent);
+    border:2px solid var(--panel);
+    box-shadow:0 0 0 1px var(--accent);
+    cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:13px;height:13px;border-radius:50%;
+    background:var(--accent);border:2px solid var(--panel);
+    box-shadow:0 0 0 1px var(--accent);cursor:pointer;
+  }
+  select{
+    width:100%;padding:8px 10px;border-radius:9px;
+    background:#1a2340;color:var(--text);
+    border:1px solid var(--line);font-size:13px;
+    cursor:pointer;outline:none;
+  }
+  .colors{display:flex;gap:10px;margin-top:6px}
+  .colors .item{flex:1}
+  .colors span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  input[type=color]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:34px;padding:0;border:1px solid var(--line);
+    border-radius:9px;background:none;cursor:pointer;
+  }
+  input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+  input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
+  input[type=color]::-moz-color-swatch{border:none;border-radius:6px}
+
+  .checks{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0 4px}
+  .checks label{
+    display:flex;align-items:center;gap:7px;
+    font-size:12.5px;color:var(--muted);cursor:pointer;
+    margin:0;
+  }
+  input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+  .buttons{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    margin-top:20px;
+  }
+  button{
+    padding:10px 8px;border-radius:10px;
+    border:1px solid var(--line);background:#1a2340;
+    color:#dbe4f5;font-size:13px;cursor:pointer;
+    transition:.15s;font-family:inherit;
+  }
+  button:hover{background:#22304d;border-color:#33456b}
+  button.primary{
+    grid-column:1 / -1;
+    background:linear-gradient(135deg,#ffb020,#ff7a00);
+    border:none;color:#2a1a00;font-weight:700;
+  }
+  button.primary:hover{filter:brightness(1.08)}
+
+  /* ---------- 预览区 ---------- */
+  .stage{
+    flex:1;min-width:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:26px;min-height:0;
+  }
+  #sun{
+    width:min(100%, calc(100vh - 52px));
+    height:auto;display:block;
+    border-radius:18px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  #sun.spin .rays{
+    transform-origin:400px 400px;
+    animation:spin 34s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media (max-width:860px){
+    .app{flex-direction:column;height:auto}
+    .panel{width:100%;flex:none;border-right:none;border-bottom:1px solid var(--line)}
+    .stage{padding:18px}
+    #sun{width:100%;max-width:520px}
+  }
+</style>
 </head>
 <body>
-    <table border="1">
-    <tr>
-    <td>
-        <!-- OWO_CONTENT -->
-    </td>
-    </tr>
-    <tr>
-    <td>
-        <form action="/submit" method="POST">
-            <input type="text" id="owo" name="owo" required> <input type="submit" value="提交"> <span style="width: 600px; display: inline-block;"></span>
-        </form>
-    </td>    
-    </tr>
-    </table>
-    <br>
-    <table border="0" style="background-color: LightGray;">
-    <tr>
-    <td>
-        <h3>公共写字板</h3>
-        <p>你可以在输入框中输入内容</p>
-        <p>提交后，内容会显示在上方</p>
-        <p>owo</p>
-        <p>(为了保证服务器流畅,<br>将不定时清除数据)</p>
-        <br>
-        <br>
-        <br>
-        <p>by cloux</p>
-    </td>    
-    </tr>
+<div class="app">
+
+  <!-- ============ 控制面板 ============ -->
+  <aside class="panel">
+    <h1>☀ 几何太阳生成器</h1>
+    <p class="sub">用圆形、多边形与线条拼接出你的太阳</p>
+
+    <div class="field">
+      <label>光线数量 <output id="countOut">24</output></label>
+      <input type="range" id="count" min="3" max="72" step="1">
+    </div>
+
+    <div class="field">
+      <label>光线长度 <output id="lengthOut">170</output></label>
+      <input type="range" id="length" min="20" max="200" step="1">
+    </div>
+
+    <div class="field">
+      <label>光线间隙 <output id="gapOut">0</output></label>
+      <input type="range" id="gap" min="0" max="150" step="1">
+    </div>
+
+    <div class="field">
+      <label>日轮半径 <output id="radiusOut">130</output></label>
+      <input type="range" id="radius" min="50" max="170" step="1">
+    </div>
+
+    <div class="field">
+      <label>光线粗细 <output id="widthOut" data-unit="°">12</output></label>
+      <input type="range" id="width" min="2" max="40" step="0.5">
+    </div>
+
+    <div class="field">
+      <label>整体旋转 <output id="rotationOut" data-unit="°">0</output></label>
+      <input type="range" id="rotation" min="0" max="360" step="1">
+    </div>
+
+    <div class="field">
+      <label>同心圆环 <output id="ringsOut">3</output></label>
+      <input type="range" id="rings" min="0" max="8" step="1">
+    </div>
+
+    <div class="field">
+      <label>光线样式</label>
+      <select id="style">
+        <option value="triangle">三角形</option>
+        <option value="diamond">菱形</option>
+        <option value="line">细线条</option>
+        <option value="dot">圆点</option>
+        <option value="mix">三角 + 圆点混合</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>配色</label>
+      <div class="colors">
+        <div class="item"><span>日轮</span><input type="color" id="colorSun"></div>
+        <div class="item"><span>光线</span><input type="color" id="colorRay"></div>
+        <div class="item"><span>背景</span><input type="color" id="colorBg"></div>
+      </div>
+    </div>
+
+    <div class="checks">
+      <label><input type="checkbox" id="alternate"> 长短交替</label>
+      <label><input type="checkbox" id="spin"> 旋转动画</label>
+    </div>
+
+    <div class="buttons">
+      <button class="primary" id="btnRandom">🎲 随机生成</button>
+      <button id="btnSvg">下载 SVG</button>
+      <button id="btnPng">下载 PNG</button>
+    </div>
+  </aside>
+
+  <!-- ============ 画布 ============ -->
+  <main class="stage">
+    <svg id="sun" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg"></svg>
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   状态
+   ========================================================= */
+const CX = 400, CY = 400;
+
+const state = {
+  count: 24,
+  length: 170,
+  gap: 0,          // 光线内端与日轮边缘的距离
+  radius: 130,
+  width: 12,
+  rotation: 0,
+  rings: 3,
+  style: 'triangle',
+  alternate: true,
+  spin: false,
+  colorSun: '#ffc93c',
+  colorRay: '#ff8a00',
+  colorBg: '#0b1020'
+};
+
+/* =========================================================
+   颜色工具
+   ========================================================= */
+function hexToRgb(h){
+  h = h.replace('#','');
+  if(h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r, g, b){
+  const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0');
+  return '#' + c(r) + c(g) + c(b);
+}
+function lighten(hex, t){
+  const [r,g,b] = hexToRgb(hex);
+  return rgbToHex(r + (255-r)*t, g + (255-g)*t, b + (255-b)*t);
+}
+function hslToHex(h, s, l){
+  s /= 100; l /= 100;
+  const k = n => (n + h/30) % 12;
+  const a = s * Math.min(l, 1-l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
+  const to = n => Math.round(255*f(n)).toString(16).padStart(2,'0');
+  return '#' + to(0) + to(8) + to(4);
+}
+
+/* =========================================================
+   几何工具
+   ========================================================= */
+function pt(r, a){
+  return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+}
+function P(p){
+  return p[0].toFixed(2) + ',' + p[1].toFixed(2);
+}
+
+/* 生成一条光线的 SVG —— 全部是纯几何图形 */
+function raySVG(style, ang, r0, r1, half, color){
+  const pA = pt(r0, ang - half);   // 内左
+  const pB = pt(r1, ang);          // 外尖
+  const pC = pt(r0, ang + half);   // 内右
+
+  switch(style){
+    case 'triangle':
+      return `<polygon points="${P(pA)} ${P(pB)} ${P(pC)}" fill="${color}"/>`;
+
+    case 'diamond': {
+      // 内凹点位于光线中段，保证任何间隙下都是完整菱形
+      const pIn = pt(r1 - (r1 - r0) * 0.45, ang);
+      return `<polygon points="${P(pA)} ${P(pB)} ${P(pC)} ${P(pIn)}" fill="${color}"/>`;
+    }
+
+    case 'line': {
+      const s = pt(r0, ang), e = pt(r1, ang);
+      const sw = Math.min(Math.max(2, 2 * r1 * Math.sin(half) * 0.8), r1 * 0.22);
+      return `<line x1="${s[0].toFixed(2)}" y1="${s[1].toFixed(2)}"
+                    x2="${e[0].toFixed(2)}" y2="${e[1].toFixed(2)}"
+                    stroke="${color}" stroke-width="${sw.toFixed(2)}"
+                    stroke-linecap="round"/>`;
+    }
+
+    case 'dot': {
+      let rad = Math.max(2.5, r1 * Math.sin(half) * 0.85);
+      rad = Math.min(rad, r1 * 0.2);
+      const c = pt(r1 - rad, ang);
+      return `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}"
+                      r="${rad.toFixed(2)}" fill="${color}"/>`;
+    }
+
+    default:
+      return '';
+  }
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function render(){
+  const s = state;
+  const svg = document.getElementById('sun');
+
+  const half = (s.width * Math.PI / 180) / 2;
+  const rot  = s.rotation * Math.PI / 180;
+  const step = (Math.PI * 2) / s.count;
+  const r0   = s.radius + s.gap;   // 光线内端：日轮边缘 + 间隙
+
+  /* --- 光线 --- */
+  let rays = '';
+  for(let i = 0; i < s.count; i++){
+    const ang = -Math.PI / 2 + i * step + rot;
+    const isShort = s.alternate && (i % 2 === 1);
+    const r1 = r0 + s.length * (isShort ? 0.58 : 1);
+
+    let st = s.style;
+    if(st === 'mix') st = (i % 2 === 0) ? 'triangle' : 'dot';
+
+    rays += raySVG(st, ang, r0, r1, half, s.colorRay);
+  }
+
+  /* --- 同心圆环 --- */
+  let rings = '';
+  for(let i = 1; i <= s.rings; i++){
+    const rr = s.radius * (i / (s.rings + 1));
+    const op = 0.16 + 0.3 * (i / s.rings);
+    rings += `<circle cx="${CX}" cy="${CY}" r="${rr.toFixed(1)}"
+                     fill="none" stroke="${lighten(s.colorSun, 0.25)}"
+                     stroke-opacity="${op.toFixed(2)}" stroke-width="1.6"/>`;
+  }
+
+  /* --- 日轮：纯色填充，无渐变/光影 --- */
+  svg.innerHTML = `
+    <rect width="800" height="800" fill="${s.colorBg}"/>
+    <g class="rays">${rays}</g>
+    <circle cx="${CX}" cy="${CY}" r="${s.radius}" fill="${s.colorSun}"/>
+    <g class="rings">${rings}</g>
+  `;
+
+  svg.classList.toggle('spin', s.spin);
+}
+
+/* =========================================================
+   UI 绑定
+   ========================================================= */
+const SLIDERS = ['count','length','gap','radius','width','rotation','rings'];
+
+function syncUI(){
+  SLIDERS.forEach(id => {
+    const el  = document.getElementById(id);
+    const out = document.getElementById(id + 'Out');
+    el.value = state[id];
+    out.textContent = state[id] + (out.dataset.unit || '');
+  });
+  document.getElementById('style').value  = state.style;
+  document.getElementById('colorSun').value = state.colorSun;
+  document.getElementById('colorRay').value = state.colorRay;
+  document.getElementById('colorBg').value  = state.colorBg;
+  document.getElementById('alternate').checked = state.alternate;
+  document.getElementById('spin').checked = state.spin;
+}
+
+SLIDERS.forEach(id => {
+  const el  = document.getElementById(id);
+  const out = document.getElementById(id + 'Out');
+  el.addEventListener('input', () => {
+    state[id] = parseFloat(el.value);
+    out.textContent = el.value + (out.dataset.unit || '');
+    render();
+  });
+});
+
+document.getElementById('style').addEventListener('change', e => {
+  state.style = e.target.value;
+  render();
+});
+
+['colorSun','colorRay','colorBg'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    state[id] = e.target.value;
+    render();
+  });
+});
+
+document.getElementById('alternate').addEventListener('change', e => {
+  state.alternate = e.target.checked;
+  render();
+});
+
+document.getElementById('spin').addEventListener('change', e => {
+  state.spin = e.target.checked;
+  render();
+});
+
+/* =========================================================
+   随机生成
+   ========================================================= */
+function randInt(a, b){ return Math.floor(a + Math.random() * (b - a + 1)); }
+function pick(arr){ return arr[randInt(0, arr.length - 1)]; }
+
+function randomize(){
+  const h = randInt(0, 359);
+
+  state.count     = randInt(5, 48);
+  state.length    = randInt(60, 190);
+  state.gap       = Math.random() < 0.5 ? 0 : randInt(0, 55);
+  state.radius    = randInt(70, 165);
+  state.width     = randInt(3, 26);
+  state.rotation  = randInt(0, 359);
+  state.rings     = randInt(0, 6);
+  state.style     = pick(['triangle','diamond','line','dot','mix']);
+  state.alternate = Math.random() < 0.45;
+
+  state.colorSun = hslToHex(h, randInt(78, 96), randInt(56, 68));
+  state.colorRay = hslToHex((h + randInt(10, 30)) % 360, 92, randInt(46, 58));
+  state.colorBg  = hslToHex((h + 205) % 360, randInt(30, 55), randInt(5, 10));
+
+  syncUI();
+  render();
+}
+document.getElementById('btnRandom').addEventListener('click', randomize);
+
+/* =========================================================
+   导出
+   ========================================================= */
+function freshSVGString(){
+  const svg = document.getElementById('sun').cloneNode(true);
+  svg.classList.remove('spin');
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  svg.setAttribute('width', '800');
+  svg.setAttribute('height', '800');
+  return new XMLSerializer().serializeToString(svg);
+}
+
+document.getElementById('btnSvg').addEventListener('click', () => {
+  const str = '<?xml version="1.0" encoding="UTF-8"?>\n' + freshSVGString();
+  const blob = new Blob([str], { type: 'image/svg+xml;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'geometric-sun.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+});
+
+document.getElementById('btnPng').addEventListener('click', () => {
+  const SIZE = 1600;
+  const str = freshSVGString();
+  const img = new Image();
+
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, SIZE, SIZE);
+
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'geometric-sun.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, 'image/png');
+  };
+
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+});
+
+/* =========================================================
+   启动
+   ========================================================= */
+syncUI();
+render();
+</script>
 </body>
+</html>
