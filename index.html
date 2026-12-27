@@ -74,17 +74,32 @@
     border:1px solid var(--line);font-size:13px;
     cursor:pointer;outline:none;
   }
-  .colors{display:flex;gap:10px;margin-top:6px}
-  .colors .item{flex:1}
-  .colors span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
-  input[type=color]{
+
+  /* ---------- 配色行 ---------- */
+  .colors{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .colors .item{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .colors .row{display:flex;gap:8px;align-items:center}
+  .colors span{display:block;font-size:11.5px;color:var(--muted);margin:0}
+  .colors input[type=color]{
     -webkit-appearance:none;appearance:none;
-    width:100%;height:34px;padding:0;border:1px solid var(--line);
-    border-radius:9px;background:none;cursor:pointer;
+    width:42px;flex:0 0 42px;height:34px;padding:0;
+    border:1px solid var(--line);border-radius:9px;
+    background:none;cursor:pointer;
   }
-  input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
-  input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
-  input[type=color]::-moz-color-swatch{border:none;border-radius:6px}
+  .colors input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+  .colors input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
+  .colors input[type=color]::-moz-color-swatch{border:none;border-radius:6px}
+  .colors input[type=text]{
+    flex:1;min-width:0;height:34px;padding:0 10px;
+    border-radius:9px;background:#1a2340;
+    border:1px solid var(--line);color:var(--text);
+    font-size:12.5px;outline:none;transition:.15s;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .colors input[type=text]:focus{
+    border-color:var(--accent);
+    background:#182138;
+  }
 
   .checks{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0 4px}
   .checks label{
@@ -94,23 +109,33 @@
   }
   input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
 
+  /* ---------- 按钮区：2×2 网格，统一配色 ---------- */
   .buttons{
-    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
     margin-top:20px;
   }
   button{
-    padding:10px 8px;border-radius:10px;
-    border:1px solid var(--line);background:#1a2340;
-    color:#dbe4f5;font-size:13px;cursor:pointer;
-    transition:.15s;font-family:inherit;
+    padding:8px 6px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:#1a2340;
+    color:#dbe4f5;
+    font-size:12.5px;
+    line-height:1.2;
+    cursor:pointer;
+    transition:.15s;
+    font-family:inherit;
+    white-space:nowrap;
   }
-  button:hover{background:#22304d;border-color:#33456b}
-  button.primary{
-    grid-column:1 / -1;
-    background:linear-gradient(135deg,#ffb020,#ff7a00);
-    border:none;color:#2a1a00;font-weight:700;
+  button:hover{
+    background:#22304d;
+    border-color:#33456b;
   }
-  button.primary:hover{filter:brightness(1.08)}
+  button:active{
+    transform:translateY(1px);
+  }
 
   /* ---------- 预览区 ---------- */
   .stage{
@@ -130,6 +155,19 @@
   }
   @keyframes spin{to{transform:rotate(360deg)}}
 
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;
+    transform:translate(-50%,16px);
+    background:#1e2a44;color:#e6ecf8;
+    padding:10px 18px;border-radius:10px;
+    font-size:13px;border:1px solid #33456b;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+    opacity:0;pointer-events:none;transition:.25s;
+    z-index:99;max-width:80vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
   @media (max-width:860px){
     .app{flex-direction:column;height:auto}
     .panel{width:100%;flex:none;border-right:none;border-bottom:1px solid var(--line)}
@@ -144,7 +182,7 @@
   <!-- ============ 控制面板 ============ -->
   <aside class="panel">
     <h1>☀ 几何太阳生成器</h1>
-    <p class="sub">用圆形、多边形与线条拼接出你的太阳</p>
+    <p class="sub">三角形内边已贴合日轮弧度，用同心圆弧替代直线弦</p>
 
     <div class="field">
       <label>光线数量 <output id="countOut">24</output></label>
@@ -184,7 +222,7 @@
     <div class="field">
       <label>光线样式</label>
       <select id="style">
-        <option value="triangle">三角形</option>
+        <option value="triangle">三角形（内边贴合弧度）</option>
         <option value="diamond">菱形</option>
         <option value="line">细线条</option>
         <option value="dot">圆点</option>
@@ -195,9 +233,27 @@
     <div class="field">
       <label>配色</label>
       <div class="colors">
-        <div class="item"><span>日轮</span><input type="color" id="colorSun"></div>
-        <div class="item"><span>光线</span><input type="color" id="colorRay"></div>
-        <div class="item"><span>背景</span><input type="color" id="colorBg"></div>
+        <div class="item">
+          <span>日轮</span>
+          <div class="row">
+            <input type="color" id="colorSun">
+            <input type="text" id="colorSunHex" spellcheck="false" maxlength="9" placeholder="#ffc93c">
+          </div>
+        </div>
+        <div class="item">
+          <span>光线</span>
+          <div class="row">
+            <input type="color" id="colorRay">
+            <input type="text" id="colorRayHex" spellcheck="false" maxlength="9" placeholder="#ff8a00">
+          </div>
+        </div>
+        <div class="item">
+          <span>背景</span>
+          <div class="row">
+            <input type="color" id="colorBg">
+            <input type="text" id="colorBgHex" spellcheck="false" maxlength="9" placeholder="#0b1020">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -207,7 +263,8 @@
     </div>
 
     <div class="buttons">
-      <button class="primary" id="btnRandom">🎲 随机生成</button>
+      <button id="btnRandom">🎲 随机生成</button>
+      <button id="btnShare">🔗 分享配置</button>
       <button id="btnSvg">下载 SVG</button>
       <button id="btnPng">下载 PNG</button>
     </div>
@@ -219,11 +276,15 @@
   </main>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
 /* =========================================================
    状态
    ========================================================= */
 const CX = 400, CY = 400;
+
+const STYLES = ['triangle','diamond','line','dot','mix'];
 
 const state = {
   count: 24,
@@ -267,6 +328,18 @@ function hslToHex(h, s, l){
   return '#' + to(0) + to(8) + to(4);
 }
 
+/* 把任意输入规范化为 #rrggbb（小写）；失败返回 null */
+function normalizeHex(v){
+  v = (v || '').trim();
+  if(!v) return null;
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-fA-F]{3}$/.test(v)){
+    v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+  }
+  if(/^#[0-9a-fA-F]{6}$/.test(v)) return v.toLowerCase();
+  return null;
+}
+
 /* =========================================================
    几何工具
    ========================================================= */
@@ -277,18 +350,22 @@ function P(p){
   return p[0].toFixed(2) + ',' + p[1].toFixed(2);
 }
 
-/* 生成一条光线的 SVG —— 全部是纯几何图形 */
+/* 生成一条光线的 SVG —— 全部是纯几何图形
+   triangle: 内边使用「以太阳为圆心、半径 r0 的圆弧」，
+             紧贴日轮时与日轮轮廓重合，gap > 0 时成为同心悬浮弧片。 */
 function raySVG(style, ang, r0, r1, half, color){
-  const pA = pt(r0, ang - half);   // 内左
+  const pA = pt(r0, ang - half);   // 内左（弧起点）
   const pB = pt(r1, ang);          // 外尖
-  const pC = pt(r0, ang + half);   // 内右
+  const pC = pt(r0, ang + half);   // 内右（弧终点）
 
   switch(style){
-    case 'triangle':
-      return `<polygon points="${P(pA)} ${P(pB)} ${P(pC)}" fill="${color}"/>`;
+    case 'triangle': {
+      const rr = r0.toFixed(2);
+      return `<path d="M ${P(pA)} A ${rr} ${rr} 0 0 1 ${P(pC)} L ${P(pB)} Z"
+                    fill="${color}"/>`;
+    }
 
     case 'diamond': {
-      // 内凹点位于光线中段，保证任何间隙下都是完整菱形
       const pIn = pt(r1 - (r1 - r0) * 0.45, ang);
       return `<polygon points="${P(pA)} ${P(pB)} ${P(pC)} ${P(pIn)}" fill="${color}"/>`;
     }
@@ -325,7 +402,7 @@ function render(){
   const half = (s.width * Math.PI / 180) / 2;
   const rot  = s.rotation * Math.PI / 180;
   const step = (Math.PI * 2) / s.count;
-  const r0   = s.radius + s.gap;   // 光线内端：日轮边缘 + 间隙
+  const r0   = s.radius + s.gap;   // 光线内端半径
 
   /* --- 光线 --- */
   let rays = '';
@@ -362,9 +439,15 @@ function render(){
 }
 
 /* =========================================================
-   UI 绑定
+   UI 同步
    ========================================================= */
 const SLIDERS = ['count','length','gap','radius','width','rotation','rings'];
+
+const COLOR_FIELDS = [
+  { picker: 'colorSun', hex: 'colorSunHex', key: 'colorSun' },
+  { picker: 'colorRay', hex: 'colorRayHex', key: 'colorRay' },
+  { picker: 'colorBg',  hex: 'colorBgHex',  key: 'colorBg' }
+];
 
 function syncUI(){
   SLIDERS.forEach(id => {
@@ -373,14 +456,18 @@ function syncUI(){
     el.value = state[id];
     out.textContent = state[id] + (out.dataset.unit || '');
   });
-  document.getElementById('style').value  = state.style;
-  document.getElementById('colorSun').value = state.colorSun;
-  document.getElementById('colorRay').value = state.colorRay;
-  document.getElementById('colorBg').value  = state.colorBg;
+  document.getElementById('style').value = state.style;
+  COLOR_FIELDS.forEach(f => {
+    document.getElementById(f.picker).value = state[f.key];
+    document.getElementById(f.hex).value    = state[f.key];
+  });
   document.getElementById('alternate').checked = state.alternate;
-  document.getElementById('spin').checked = state.spin;
+  document.getElementById('spin').checked      = state.spin;
 }
 
+/* =========================================================
+   事件绑定
+   ========================================================= */
 SLIDERS.forEach(id => {
   const el  = document.getElementById(id);
   const out = document.getElementById(id + 'Out');
@@ -396,10 +483,43 @@ document.getElementById('style').addEventListener('change', e => {
   render();
 });
 
-['colorSun','colorRay','colorBg'].forEach(id => {
-  document.getElementById(id).addEventListener('input', e => {
-    state[id] = e.target.value;
+/* 颜色：取色器 + 十六进制输入框 双向同步 */
+COLOR_FIELDS.forEach(f => {
+  const picker = document.getElementById(f.picker);
+  const hexIn  = document.getElementById(f.hex);
+
+  picker.addEventListener('input', e => {
+    const v = e.target.value.toLowerCase();
+    state[f.key] = v;
+    hexIn.value  = v;
     render();
+  });
+
+  hexIn.addEventListener('input', () => {
+    const n = normalizeHex(hexIn.value);
+    if(n){
+      state[f.key] = n;
+      picker.value = n;
+      render();
+    }
+  });
+
+  hexIn.addEventListener('blur', () => {
+    const n = normalizeHex(hexIn.value);
+    if(n){
+      state[f.key] = n;
+      picker.value = n;
+      render();
+    }
+    // 无论是否合法，都回显当前生效值
+    hexIn.value = state[f.key];
+  });
+
+  hexIn.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      hexIn.blur();
+    }
   });
 });
 
@@ -429,7 +549,7 @@ function randomize(){
   state.width     = randInt(3, 26);
   state.rotation  = randInt(0, 359);
   state.rings     = randInt(0, 6);
-  state.style     = pick(['triangle','diamond','line','dot','mix']);
+  state.style     = pick(STYLES);
   state.alternate = Math.random() < 0.45;
 
   state.colorSun = hslToHex(h, randInt(78, 96), randInt(56, 68));
@@ -440,6 +560,104 @@ function randomize(){
   render();
 }
 document.getElementById('btnRandom').addEventListener('click', randomize);
+
+/* =========================================================
+   配置分享
+   ========================================================= */
+function buildShareURL(){
+  const p = new URLSearchParams();
+  p.set('c',   state.count);
+  p.set('l',   state.length);
+  p.set('g',   state.gap);
+  p.set('r',   state.radius);
+  p.set('w',   state.width);
+  p.set('rot', state.rotation);
+  p.set('rg',  state.rings);
+  p.set('st',  state.style);
+  p.set('alt', state.alternate ? '1' : '0');
+  p.set('sp',  state.spin ? '1' : '0');
+  p.set('cs',  state.colorSun.slice(1));
+  p.set('cr',  state.colorRay.slice(1));
+  p.set('cb',  state.colorBg.slice(1));
+
+  const base = location.href.split('?')[0].split('#')[0];
+  return base + '?' + p.toString();
+}
+
+function loadFromURL(){
+  const q = new URLSearchParams(location.search);
+  if(!q.toString()) return;
+
+  const num = (k, def, min, max) => {
+    const v = parseFloat(q.get(k));
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  };
+
+  state.count    = Math.round(num('c',   state.count,    3,  72));
+  state.length   = num('l',   state.length,   20, 200);
+  state.gap      = num('g',   state.gap,       0, 150);
+  state.radius   = num('r',   state.radius,   50, 170);
+  state.width    = num('w',   state.width,     2,  40);
+  state.rotation = num('rot', state.rotation,  0, 360);
+  state.rings    = Math.round(num('rg', state.rings, 0, 8));
+
+  const st = q.get('st');
+  if(STYLES.includes(st)) state.style = st;
+
+  if(q.has('alt')) state.alternate = q.get('alt') === '1';
+  if(q.has('sp'))  state.spin      = q.get('sp')  === '1';
+
+  const col = (k, def) => {
+    const n = normalizeHex(q.get(k));
+    return n || def;
+  };
+  state.colorSun = col('cs', state.colorSun);
+  state.colorRay = col('cr', state.colorRay);
+  state.colorBg  = col('cb', state.colorBg);
+}
+
+/* 剪贴板写入（带降级方案） */
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  }catch(e){ /* 继续降级 */ }
+
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+document.getElementById('btnShare').addEventListener('click', async () => {
+  const url = buildShareURL();
+  const ok  = await copyText(url);
+  if(ok){
+    showToast('✓ 分享链接已复制到剪贴板');
+  }else{
+    showToast('复制失败，请手动复制链接');
+    window.prompt('请复制以下分享链接：', url);
+  }
+});
 
 /* =========================================================
    导出
@@ -489,8 +707,9 @@ document.getElementById('btnPng').addEventListener('click', () => {
 });
 
 /* =========================================================
-   启动
+   启动：先读取 URL 配置，再同步界面并渲染
    ========================================================= */
+loadFromURL();
 syncUI();
 render();
 </script>
